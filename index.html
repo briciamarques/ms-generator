@@ -2412,6 +2412,14 @@
       };
     }
 
+    function mzLabelWidth(text) {
+      const canvas = mzLabelWidth.canvas ||= document.createElement("canvas");
+      const context = canvas.getContext("2d");
+      const size = fontPtToPlotlyPx(Number($("mzLabelFontSize").value) || Number($("fontSize").value) || 7.5);
+      context.font = `${size}px ${$("fontFamily").value}`;
+      return context.measureText(text).width;
+    }
+
     function makeAnnotation(label) {
       const edit = labelEdits[label.key] || {};
       const besidePeak = isMirrorLayout() && edit.ax === undefined && edit.ay === undefined;
@@ -2432,9 +2440,11 @@
         arrowsize: useArrowConnector ? 1.45 : 1,
         arrowwidth: hasConnector ? connectorWidth : 0,
         arrowcolor: hasConnector ? connectorColor : "rgba(0,0,0,0)",
-        ax: besidePeak ? 6 : label.ax,
+        // Always measure manual displacement from the text centre. The automatic
+        // side placement includes half the text width to keep its six-pixel gap.
+        ax: besidePeak ? 6 + mzLabelWidth(label.text) / 2 : label.ax,
         ay: labelDirection(label.yref) * ((besidePeak ? 0 : label.ay) - mzLabelDistanceAdjustment()),
-        xanchor: isMirrorLayout() ? "left" : "auto",
+        xanchor: isMirrorLayout() ? "center" : "auto",
         font: {
           family: $("fontFamily").value,
           size: fontPtToPlotlyPx(Number($("mzLabelFontSize").value) || Number($("fontSize").value) || 7.5),
@@ -3515,10 +3525,15 @@
         }
         const keyForAnnotation = renderedAnnotationKeys[index];
         if (!keyForAnnotation) return;
+        const rendered = $("plot").layout.annotations[index];
         labelEdits[keyForAnnotation] = {
           ...(labelEdits[keyForAnnotation] || {}),
+          // Preserve both displayed offsets on the first drag, including the
+          // automatic side placement when only one coordinate changes.
+          ax: update[`annotations[${index}].ax`] ?? rendered.ax,
+          ay: Number(update[`annotations[${index}].ay`] ?? rendered.ay) * labelDirection(rendered.yref) + mzLabelDistanceAdjustment(),
           // Store the individual offset independently of the collective distance.
-          [prop]: prop === "ay" ? Number(value) * labelDirection($("plot").layout.annotations[index].yref) + mzLabelDistanceAdjustment() : value
+          [prop]: prop === "ay" ? Number(value) * labelDirection(rendered.yref) + mzLabelDistanceAdjustment() : value
         };
         annotationMoved = true;
       });
@@ -4483,6 +4498,7 @@
         catalogComparisonSelection: SpectrumComparison.exportSelection?.() || null,
         catalogExchange: catalogExchangeContext ? JSON.parse(JSON.stringify(catalogExchangeContext)) : null,
         spectrumSchemaVersion: 2,
+        mzLabelAnchorVersion: 2,
         spectra: spectrumSlots.map(slot => ({ ...slot })),
         activeSpectrumId,
         selectedPeaks: selectedPeaks.map(label => ({ ...label })),
@@ -4527,6 +4543,16 @@
       selectedPeaks = Array.isArray(project.selectedPeaks) ? project.selectedPeaks.map(label => ({ ...label })) : [];
       labelEdits = project.labelEdits && typeof project.labelEdits === "object" ? { ...project.labelEdits } : {};
       migrateLegacyLabelKeys();
+      if (isMirrorLayout() && project.mzLabelAnchorVersion !== 2) {
+        // Earlier Mirror projects stored offsets from the left edge. Keep their
+        // visual positions while converting those offsets to the text centre.
+        labelEdits = Object.fromEntries(Object.entries(labelEdits).map(([key, edit]) => {
+          if (edit.ax === undefined && edit.ay === undefined) return [key, edit];
+          const mz = Number(key.split("|").pop());
+          if (!Number.isFinite(mz)) return [key, edit];
+          return [key, { ...edit, ax: (Number(edit.ax) || 0) + mzLabelWidth(formatMzLabel(mz)) / 2 }];
+        }));
+      }
       annotationHistory = [];
       selectedCustomAnnotationId = null;
       alignmentSelection.clear();

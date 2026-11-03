@@ -62,6 +62,57 @@ const server = http.createServer((req, res) => {
     const svg = await page.evaluate(async () => decodeURIComponent((await Plotly.toImage('plot', { format: 'svg' })).split(',').slice(1).join(',')));
     assert(svg.includes('253') && svg.includes('Reference') && svg.includes('Sample'));
     assert(svg.includes('xy2') || svg.includes('x2y2'));
+    // Real pointer drags: an aligned text centre must not leave a guide line,
+    // and a sideways displacement must still show one, on both halves.
+    const geometry = yref => page.evaluate(yref => {
+      const p = $('plot'), i = p.layout.annotations.findIndex(a => a.yref === yref && a.text === '253');
+      const a = p.layout.annotations[i], rect = p.getBoundingClientRect();
+      const box = p.querySelector(`.annotation[data-index="${i}"] .annotation-text`).getBoundingClientRect();
+      const axis = p._fullLayout[yref === 'y' ? 'xaxis' : 'xaxis2'];
+      return { cx: box.x + box.width / 2, cy: box.y + box.height / 2,
+        peakX: rect.x + (axis._offset + axis.l2p(a.x)) * rect.width / p._fullLayout.width,
+        color: a.arrowcolor.replace(/\s/g, ''), ax: a.ax, ay: a.ay, scale: rect.width / p._fullLayout.width };
+    }, yref);
+    for (const yref of ['y', 'y2']) {
+      const start = await geometry(yref);
+      await page.mouse.move(start.cx, start.cy); await page.mouse.down();
+      await page.mouse.move(start.cx + (start.peakX - start.cx) / start.scale, start.cy + (yref === 'y' ? -24 : 24), { steps: 12 }); await page.mouse.up();
+      await page.waitForTimeout(250); await settle();
+      const aligned = await geometry(yref);
+      assert(Math.abs(aligned.cx - aligned.peakX) < 2, `${yref}: text centre stays on peak after drag: ${JSON.stringify({ start, aligned })}`);
+      assert.equal(aligned.color, 'rgba(0,0,0,0)', `${yref}: no guide when centred`);
+      await page.mouse.move(aligned.cx, aligned.cy); await page.mouse.down();
+      await page.mouse.move(aligned.cx + 35, aligned.cy, { steps: 12 }); await page.mouse.up();
+      await page.waitForTimeout(250); await settle();
+      const shifted = await geometry(yref);
+      assert.notEqual(shifted.color, 'rgba(0,0,0,0)', `${yref}: guide for sideways offset`);
+      await page.mouse.move(shifted.cx, shifted.cy); await page.mouse.down();
+      await page.mouse.move(shifted.cx + (shifted.peakX - shifted.cx) / shifted.scale, shifted.cy, { steps: 12 }); await page.mouse.up();
+      await page.waitForTimeout(250); await settle();
+      assert.equal((await geometry(yref)).color, 'rgba(0,0,0,0)', `${yref}: guide disappears on realignment`);
+    }
+    const centredProject = await page.evaluate(() => projectFromForm('Centred mirror'));
+    await page.evaluate(saved => applyProject(saved), centredProject); await settle();
+    for (const ref of ['y', 'y2']) {
+      const saved = await geometry(ref);
+      assert(Math.abs(saved.cx - saved.peakX) < 2);
+      assert.equal(saved.color, 'rgba(0,0,0,0)');
+    }
+    // Simulate a saved project from the left-anchored release. Its text was
+    // centred visually using a negative half-width offset, with a spurious guide.
+    await page.evaluate(saved => {
+      delete saved.mzLabelAnchorVersion;
+      for (const key of Object.keys(saved.labelEdits)) {
+        saved.labelEdits[key].ax = -mzLabelWidth(formatMzLabel(Number(key.split('|').pop()))) / 2;
+      }
+      applyProject(saved);
+    }, centredProject); await settle();
+    for (const ref of ['y', 'y2']) {
+      const migrated = await geometry(ref);
+      assert(Math.abs(migrated.cx - migrated.peakX) < 2);
+      assert.equal(migrated.color, 'rgba(0,0,0,0)');
+    }
+    await page.evaluate(saved => applyProject(saved), state.saved); await settle();
     // Dragging a lower label must persist its screen offset without flipping it again.
     await page.evaluate(() => {
       const i = $('plot').layout.annotations.findIndex(a => a.yref === 'y2' && a.text === '253');
@@ -103,6 +154,6 @@ const server = http.createServer((req, res) => {
     await page.evaluate(() => resetDefaults()); await settle();
     assert.equal(await page.locator('#spectrumLayout').inputValue(), 'stacked');
     assert.deepEqual(errors, []);
-    console.log('PASS: mirror baseline, shared scales, lower labels, SVG export, label edits, save/load, legacy projects, multiple pairs, visibility, raw intensities, single spectrum and reset.');
+    console.log('PASS: mirror baseline, shared scales, real label drags/centred guides on both halves, saved positions and legacy anchor migration, SVG export, label edits, save/load, multiple pairs, visibility, raw intensities, single spectrum and reset.');
   } finally { await browser.close(); server.close(); }
 })().catch(error => { console.error(error); server.close(); process.exitCode = 1; });
