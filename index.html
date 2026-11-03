@@ -1014,6 +1014,14 @@
       </nav>
 
       <div class="panel active" id="panel-data">
+        <div class="field">
+          <label for="spectrumLayout">Spectrum layout</label>
+          <select id="spectrumLayout" aria-describedby="mirrorHelp">
+            <option value="stacked">Stacked</option>
+            <option value="mirror">Mirror</option>
+          </select>
+          <p id="mirrorHelp" class="hint" hidden>Visible spectra are paired in list order: first above, second below. Add or show two spectra, and use the arrows to swap them. Each pair shares m/z and intensity scales; an unpaired spectrum stays upright.</p>
+        </div>
         <div id="spectrumList" class="spectrum-list" aria-label="Spectra"></div>
         <div class="spectrum-actions">
           <button type="button" class="secondary" id="addSpectrum" data-i18n="addSpectrum">Add spectrum</button>
@@ -1855,8 +1863,15 @@
     }
 
     function syncXControlVisibility() {
-      document.body.classList.toggle("x-unlocked", !$("lockX").checked);
+      const mirror = isMirrorLayout();
+      document.body.classList.toggle("x-unlocked", !$("lockX").checked && !mirror);
+      $("lockX").disabled = mirror;
+      $("mirrorHelp").hidden = !mirror;
     }
+
+    function isMirrorLayout() { return $("spectrumLayout").value === "mirror"; }
+    function isMirroredSpectrum(index) { return isMirrorLayout() && index % 2 === 1; }
+    function labelDirection(yref) { return isMirroredSpectrum(axisIndexFromRef(yref, "y")) ? -1 : 1; }
 
     let spectrumSlots = [];
     let activeSpectrumId = "";
@@ -2219,12 +2234,23 @@
 
     function normalizePeaks(peaks) {
       if (!$("normalize").checked) return peaks.map(p => ({ ...p, y: p.intensity }));
-      const max = peaks.reduce((max, peak) => Math.max(max, peak.intensity), 1);
+      const max = peaks.reduce((max, peak) => Math.max(max, peak.intensity), 0) || 1;
       return peaks.map(p => ({ ...p, y: (p.intensity / max) * 100 }));
     }
 
     function axisDomain(index, total, gap, groupGap = 0) {
       if (total === 1) return [0, 1];
+      if (isMirrorLayout()) {
+        // Adjacent halves share a zero baseline; spacing applies between pairs.
+        const pairCount = Math.ceil(total / 2);
+        const pairGap = pairCount > 1 ? Math.min(gap + groupGap, 0.88 / (pairCount - 1)) : 0;
+        const height = (1 - pairGap * (pairCount - 1)) / pairCount;
+        const pair = Math.floor(index / 2);
+        const top = 1 - pair * (height + pairGap);
+        if (index === total - 1 && total % 2) return [top - height, top];
+        const middle = top - height / 2;
+        return index % 2 ? [top - height, middle] : [middle, top];
+      }
       let gaps = Array.from({ length: total - 1 }, (_, gapIndex) => gap + (gapIndex === 1 ? groupGap : 0));
       const totalGap = gaps.reduce((sum, value) => sum + value, 0);
       const safeTotalGap = Math.min(totalGap, 0.88);
@@ -2307,8 +2333,16 @@
 
     function getYScale(index, sharedMax) {
       if ($("lockY").checked) return sharedMax;
-      const value = Number(getSpectra()[index]?.yScale);
-      return Number.isFinite(value) && value > 0 ? value : sharedMax;
+      const spectra = getSpectra();
+      const scale = i => {
+        const value = Number(spectra[i]?.yScale);
+        return Number.isFinite(value) && value > 0 ? value : sharedMax;
+      };
+      if (isMirrorLayout()) {
+        const first = index - index % 2;
+        return Math.max(scale(first), spectra[first + 1] ? scale(first + 1) : 0);
+      }
+      return scale(index);
     }
 
     function niceTickStep(max) {
@@ -2379,7 +2413,9 @@
     }
 
     function makeAnnotation(label) {
-      const hasConnector = Math.abs(Number(label.ax) || 0) >= 8;
+      const edit = labelEdits[label.key] || {};
+      const besidePeak = isMirrorLayout() && edit.ax === undefined && edit.ay === undefined;
+      const hasConnector = !besidePeak && Math.abs(Number(label.ax) || 0) >= 8;
       const connectorStyle = $("manualLabelConnectorStyle")?.value || "line";
       const connectorColor = $("manualLabelConnectorColor")?.value || $("textColor").value;
       const useArrowConnector = hasConnector && connectorStyle === "arrow";
@@ -2396,8 +2432,9 @@
         arrowsize: useArrowConnector ? 1.45 : 1,
         arrowwidth: hasConnector ? connectorWidth : 0,
         arrowcolor: hasConnector ? connectorColor : "rgba(0,0,0,0)",
-        ax: label.ax,
-        ay: label.ay - mzLabelDistanceAdjustment(),
+        ax: besidePeak ? 6 : label.ax,
+        ay: labelDirection(label.yref) * ((besidePeak ? 0 : label.ay) - mzLabelDistanceAdjustment()),
+        xanchor: isMirrorLayout() ? "left" : "auto",
         font: {
           family: $("fontFamily").value,
           size: fontPtToPlotlyPx(Number($("mzLabelFontSize").value) || Number($("fontSize").value) || 7.5),
@@ -2563,8 +2600,9 @@
       const groupGapPercent = Number($("groupGapAfter2").value);
       const cleanGroupGapPercent = total >= 3 && Number.isFinite(groupGapPercent) ? Math.min(Math.max(groupGapPercent, 0), 30) : 0;
       const groupGap = cleanGroupGapPercent / 100;
-      const compactStack = total > 1 && cleanGapPercent <= 2 && cleanGroupGapPercent <= 2;
-      const showSecondXAxis = $("showSecondXAxis").checked && total >= 2;
+      const mirrorLayout = isMirrorLayout();
+      const compactStack = !mirrorLayout && total > 1 && cleanGapPercent <= 2 && cleanGroupGapPercent <= 2;
+      const showSecondXAxis = !mirrorLayout && $("showSecondXAxis").checked && total >= 2;
       const rawXLabelDistance = Number($("xLabelDistance").value);
       const xLabelDistance = Number.isFinite(rawXLabelDistance) ? Math.min(Math.max(rawXLabelDistance, 0), 80) : 18;
       const rawYLabelDistance = Number($("yOffset").value);
@@ -2587,7 +2625,7 @@
       const bottomAxisMargin = Math.ceil(Math.max(58, tickFontSize + axisTitleFontSize + xTitleStandoff + 18));
       const externalLegendMargin = total > 1 && $("legendMode").value === "legend" ? Math.ceil(fontSize * 1.5 + 18) : 0;
       const topAxisMargin = Math.ceil(Math.max($("chartTitle").value.trim() ? titleFontSize + 24 : 24, 24));
-      const lockX = $("lockX").checked;
+      const lockX = mirrorLayout || $("lockX").checked;
       const minMz = numberValue("minMz");
       const maxMz = numberValue("maxMz");
       const xTickStep = numberValue("xTickStep");
@@ -2660,10 +2698,10 @@
         const yAxisId = getAxisId("y", i);
         const xAxisId = getAxisId("x", i);
         const isBottomAxis = i === total - 1;
-        const showsXAxisLabels = !lockX || isBottomAxis || (showSecondXAxis && i === 1);
-        const showsXAxisTitle = isBottomAxis || (showSecondXAxis && i === 1);
+        const showsXAxisLabels = mirrorLayout ? (i % 2 === 1 || isBottomAxis) : (!lockX || isBottomAxis || (showSecondXAxis && i === 1));
+        const showsXAxisTitle = mirrorLayout ? showsXAxisLabels : (isBottomAxis || (showSecondXAxis && i === 1));
         const gapBeforeAxis = i === 0 ? null : cleanGapPercent + (i === 2 ? cleanGroupGapPercent : 0);
-        const xAxisMirror = $("closeBox").checked && (i === 0 || gapBeforeAxis > 0);
+        const xAxisMirror = $("closeBox").checked && (mirrorLayout ? i % 2 === 0 : (i === 0 || gapBeforeAxis > 0));
         layout[xAxisName] = {
           ...axisCommon,
           showline: $("closeBox").checked || showsXAxisLabels,
@@ -2677,16 +2715,27 @@
           anchor: yAxisId,
           domain: [0, 1],
           showticklabels: showsXAxisLabels,
+          ticks: mirrorLayout && !showsXAxisLabels ? "" : "outside",
           matches: lockX && i > 0 ? "x" : undefined
         };
         layout[axisName] = {
           ...axisCommon,
           title: total === 1 && i === 0 ? { text: formatAxisTitleText($("yLabel").value), standoff: yTitleStandoff, font: { size: axisTitleFontSize } } : undefined,
-          range: [0, getYScale(i, yMax)],
+          range: isMirroredSpectrum(i) ? [getYScale(i, yMax), 0] : [0, getYScale(i, yMax)],
           ...getYAxisTicks(getYScale(i, yMax), i, compactStack),
           domain: axisDomain(i, total, spectrumGap, groupGap),
           anchor: xAxisId
         };
+        if (mirrorLayout) {
+          layout[axisName].showline = true;
+          if (isMirroredSpectrum(i)) {
+            layout[axisName].ticktext = layout[axisName].ticktext.map((text, j) => layout[axisName].tickvals[j] === 0 ? "" : text);
+          } else if (i + 1 < total) {
+            (layout.shapes ||= []).push({ type: "line", xref: "paper", yref: yAxisId,
+              x0: 0, x1: 1, y0: 0, y1: 0,
+              line: { color: $("textColor").value, width: boxLineWidth } });
+          }
+        }
         if (legendMode === "inside") {
           const domain = axisDomain(i, total, spectrumGap, groupGap);
           const position = insideNamePosition(spectra[i], domain, insideLegendX, insideLegendY);
@@ -2777,6 +2826,7 @@
     }
 
     async function renderPlotNow(statusMessage, options = {}) {
+      syncXControlVisibility();
       SpectrumComparison.refresh();
       const spectra = getSpectra();
       const status = $("status");
@@ -3468,7 +3518,7 @@
         labelEdits[keyForAnnotation] = {
           ...(labelEdits[keyForAnnotation] || {}),
           // Store the individual offset independently of the collective distance.
-          [prop]: prop === "ay" ? Number(value) + mzLabelDistanceAdjustment() : value
+          [prop]: prop === "ay" ? Number(value) * labelDirection($("plot").layout.annotations[index].yref) + mzLabelDistanceAdjustment() : value
         };
         annotationMoved = true;
       });
@@ -4283,6 +4333,7 @@
       });
       lines.push(styleSpecLine("Label threshold", fieldValue("threshold"), "%"));
       lines.push(styleSpecLine("Spectra spacing", fieldValue("spectrumGap"), "%"));
+      lines.push(styleSpecLine("Spectrum layout", fieldValue("spectrumLayout")));
       lines.push(styleSpecLine("Show X axis on spectrum 2", checkValue("showSecondXAxis")));
       lines.push(styleSpecLine("Extra gap after spectrum 2", fieldValue("groupGapAfter2"), "%"));
       lines.push(styleSpecLine("Peak m/z label distance", fieldValue("mzLabelDistance"), "px"));
@@ -4442,6 +4493,7 @@
     }
 
     function applyProject(project, statusMessage) {
+      $("spectrumLayout").value = "stacked";
       catalogExchangeContext = project.catalogExchange ? JSON.parse(JSON.stringify(project.catalogExchange)) : null;
       // Older projects retain their original axis ticks.
       $("yTickStep").value = "";
@@ -4630,6 +4682,7 @@
     function resetDefaults() {
       spectrumSlots.forEach(slot => delete slot.insideNamePosition);
       const defaults = {
+        spectrumLayout: "stacked",
         yTickStep: "",
         yTickMax: "100",
         mzLabelDistance: "3",
