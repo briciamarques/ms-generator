@@ -1129,7 +1129,7 @@
               <label for="legendMode" data-i18n="legendMode">Spectrum label display</label>
               <select id="legendMode">
                 <option value="legend">Legend below plot</option>
-                <option value="inside">Names inside plots</option>
+                <option value="inside" selected>Names inside plots</option>
               </select>
             </div>
             <div class="field">
@@ -1170,14 +1170,14 @@
             </div>
             <div class="field">
               <label for="insideLegendBorderWidth" data-i18n="insideLegendBorderWidth">Inside name border width (px)</label>
-              <input id="insideLegendBorderWidth" type="number" min="0" max="6" step="0.5" value="1">
+              <input id="insideLegendBorderWidth" type="number" min="0" max="6" step="0.5" value="0">
             </div>
             <div class="field">
               <label for="insideLegendShape" data-i18n="insideLegendShape">Inside name box shape</label>
               <select id="insideLegendShape">
                 <option value="square">Square</option>
                 <option value="rounded">Rounded</option>
-                <option value="none">No box</option>
+                <option value="none" selected>No box</option>
               </select>
             </div>
           </div>
@@ -2017,7 +2017,9 @@
           yScale2: "110",
           yScale3: "110",
           yScale4: "110",
-          legendMode: "legend"
+          legendMode: "inside",
+          insideLegendShape: "none",
+          insideLegendBorderWidth: "0"
         },
         checks: {
           showGrid: false
@@ -2748,7 +2750,7 @@
         }
         if (legendMode === "inside") {
           const domain = axisDomain(i, total, spectrumGap, groupGap);
-          const position = insideNamePosition(spectra[i], domain, insideLegendX, insideLegendY);
+          const position = insideNamePosition(spectra[i], domain, insideLegendX, isMirroredSpectrum(i) ? 1 - insideLegendY : insideLegendY);
           renderedNameAnnotations.set(layout.annotations.length, { spectrumId: spectra[i].id, domain });
           layout.annotations.push({
             text: formatPlotText(spectra[i].name),
@@ -4719,14 +4721,14 @@
         spectrumName2: "Spectrum 2",
         spectrumName3: "Spectrum 3",
         spectrumName4: "Spectrum 4",
-        legendMode: "legend",
+        legendMode: "inside",
         insideLegendX: "2",
         insideLegendY: "92",
         insideLegendTextColor: "#1c2430",
         insideLegendBoxColor: "#ffffff",
         insideLegendBorderColor: "#1c2430",
-        insideLegendBorderWidth: "1",
-        insideLegendShape: "square",
+        insideLegendBorderWidth: "0",
+        insideLegendShape: "none",
         peakColor1: "#1f4e8b",
         peakColor2: "#c94e4e",
         peakColor3: "#2c8f63",
