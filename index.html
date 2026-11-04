@@ -1319,9 +1319,10 @@
           <summary data-i18n="axesPeakLabelsGroup">Peak labels</summary>
           <div class="group-body">
             <label class="toggle">
-              <input type="checkbox" id="labelPeaks" checked>
+              <input type="checkbox" id="labelPeaks">
               <span data-i18n="labelPeaks">Label main peaks</span>
             </label>
+            <p class="project-note">Automatic labels start off to keep dense spectra readable. Enable them here, or use Manual m/z labels to label individual peaks.</p>
             <div class="field-grid">
               <div class="field">
                 <label for="threshold" data-i18n="threshold">Label threshold (%)</label>
@@ -2022,7 +2023,8 @@
           insideLegendBorderWidth: "0"
         },
         checks: {
-          showGrid: false
+          showGrid: false,
+          labelPeaks: false
         }
       }
     ];
@@ -2479,16 +2481,24 @@
     }
 
     function buildManualAnnotations(spectra, threshold, decimals) {
+      const candidates = [...getDefaultLabelCandidates(spectra, threshold, decimals), ...selectedPeaks];
+      if (!candidates.length) {
+        renderedAnnotationKeys = [];
+        return [];
+      }
+      const neededKeys = new Set(candidates.map(label => label.key));
       const currentPeaks = new Map();
       spectra.forEach((spectrum, index) => {
         const xref = getAxisId("x", index);
         const yref = getAxisId("y", index);
+        const yMax = getYScale(index, Number($("yScale").value) || 100);
         normalizePeaks(spectrum.peaks).forEach(peak => {
-          currentPeaks.set(`${spectrum.id}|${Number(peak.mz).toFixed(6)}`, { ...peak, xref, yref, yMax: getYScale(index, Number($("yScale").value) || 100) });
+          const key = `${spectrum.id}|${Number(peak.mz).toFixed(6)}`;
+          if (neededKeys.has(key)) currentPeaks.set(key, { ...peak, xref, yref, yMax });
         });
       });
       const labelsByKey = new Map();
-      [...getDefaultLabelCandidates(spectra, threshold, decimals), ...selectedPeaks].forEach(label => {
+      candidates.forEach(label => {
         const peak = currentPeaks.get(label.key);
         // Annotations are not clipped like traces. Skip off-scale peak tips,
         // especially raw intensities after disabling normalization.
@@ -4807,7 +4817,7 @@
       $("lockX").checked = true;
       $("showSecondXAxis").checked = false;
       syncXControlVisibility();
-      $("labelPeaks").checked = true;
+      $("labelPeaks").checked = false;
       $("clickMz").checked = false;
       $("manualMzLabelColorMode").checked = false;
       $("previewExport").checked = false;
