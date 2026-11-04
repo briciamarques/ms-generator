@@ -5083,6 +5083,18 @@
       syncXControlVisibility();
       renderPlot();
     });
+    $("spectrumLayout").addEventListener("change", () => {
+      if (isMirrorLayout()) {
+        // Apply the Mirror starting style only on selection, so subsequent edits
+        // and the appearance restored from saved projects remain editable.
+        $("closeBox").checked = false;
+        $("peakLineWidth").value = "0.45";
+        $("boxLineWidth").value = "0.5";
+        markFigureStyleCustom();
+        markComplianceStale();
+      }
+      renderPlot();
+    });
     $("controlsToggle").addEventListener("click", () => {
       document.body.classList.toggle("controls-collapsed");
       updateControlsToggleText();
