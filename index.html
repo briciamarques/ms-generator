@@ -1171,6 +1171,14 @@
               <button type="button" class="secondary" id="resetAllNamePositions" data-i18n="resetAllNamePositions">Reset all names to X/Y</button>
             </div>
             <div class="field">
+              <label for="insideNameColorMode">Inside name color</label>
+              <select id="insideNameColorMode">
+                <option value="mirror" selected>Match peaks in Mirror (default)</option>
+                <option value="peaks">Match peaks in all layouts</option>
+                <option value="custom">Custom text color</option>
+              </select>
+            </div>
+            <div class="field">
               <label for="insideLegendTextColor" data-i18n="insideLegendTextColor">Inside name text color</label>
               <input id="insideLegendTextColor" type="color" value="#1c2430">
             </div>
@@ -2843,7 +2851,8 @@
             font: {
               family: $("fontFamily").value,
               size: insideLegendFontSize,
-              color: $("insideLegendTextColor").value
+              color: $("insideNameColorMode").value === "peaks" || (mirrorLayout && $("insideNameColorMode").value === "mirror")
+                ? spectra[i].color : $("insideLegendTextColor").value
             },
             bgcolor: insideLegendShape === "none" ? "rgba(0,0,0,0)" : $("insideLegendBoxColor").value,
             bordercolor: insideLegendShape === "none" || insideLegendBorderWidth === 0
@@ -4625,6 +4634,7 @@
     }
 
     function applyProject(project, statusMessage) {
+      $("insideNameColorMode").value = "mirror";
       $("spectrumLayout").value = "stacked";
       catalogExchangeContext = project.catalogExchange ? JSON.parse(JSON.stringify(project.catalogExchange)) : null;
       // Older projects retain their original axis ticks.
@@ -4838,6 +4848,7 @@
         legendMode: "inside",
         insideLegendX: "2",
         insideLegendY: "92",
+        insideNameColorMode: "mirror",
         insideLegendTextColor: "#1c2430",
         insideLegendBoxColor: "#ffffff",
         insideLegendBorderColor: "#1c2430",
@@ -5232,6 +5243,7 @@
       syncXControlVisibility();
       renderPlot();
     });
+    $("insideLegendTextColor").addEventListener("input", () => { $("insideNameColorMode").value = "custom"; });
     $("spectrumLayout").addEventListener("change", () => {
       if (isMirrorLayout()) {
         // Apply the Mirror starting style only on selection, so subsequent edits
