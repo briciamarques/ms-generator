@@ -464,7 +464,7 @@
 
     .settings-group summary::before { content: "▸"; margin-right: 8px; }
     .settings-group[open] > summary::before { content: "▾"; }
-    #panel-axes .group-body > .field-grid { padding: 0; border: 0; }
+    .settings-group .group-body > .field-grid { padding: 0; border: 0; }
 
     .settings-group .field-grid,
     .settings-group .group-body {
@@ -1014,6 +1014,14 @@
       </nav>
 
       <div class="panel active" id="panel-data">
+        <div class="field">
+          <label for="spectrumLayout">Spectrum layout</label>
+          <select id="spectrumLayout" aria-describedby="mirrorHelp">
+            <option value="stacked">Stacked</option>
+            <option value="mirror">Mirror</option>
+          </select>
+          <p id="mirrorHelp" class="hint" hidden>Visible spectra are paired in list order: first above, second below. Add or show two spectra, and use the arrows to swap them. Each pair shares m/z and intensity scales; an unpaired spectrum stays upright.</p>
+        </div>
         <div id="spectrumList" class="spectrum-list" aria-label="Spectra"></div>
         <div class="spectrum-actions">
           <button type="button" class="secondary" id="addSpectrum" data-i18n="addSpectrum">Add spectrum</button>
@@ -1041,37 +1049,9 @@
       </div>
 
       <div class="panel" id="panel-style">
-                <details class="settings-group">
-          <summary data-i18n="figureStyleGroup">Figure style preset</summary>
-          <div class="group-body">
-            <div class="field-grid">
-              <div class="field">
-                <label for="figureStylePreset" data-i18n="figureStylePreset">Figure style preset</label>
-                <select id="figureStylePreset"></select>
-              </div>
-            </div>
-            <div class="file-line">
-              <button type="button" class="secondary" id="applyFigureStyle" data-i18n="applyFigureStyle">Apply figure style</button>
-              <button type="button" class="secondary" id="saveFigureStyle" data-i18n="saveFigureStyle">Save current style</button>
-              <button type="button" class="secondary" id="deleteFigureStyle" data-i18n="deleteFigureStyle" disabled>Delete preset</button>
-            </div>
-          </div>
-        </details>
-<details class="settings-group">
-          <summary data-i18n="styleTextGroup">Text</summary>
+        <details class="settings-group" id="styleFonts" open>
+          <summary data-i18n="styleFontsGroup">Fonts and sizes</summary>
           <div class="field-grid">
-            <div class="field">
-              <label for="chartTitle" data-i18n="chartTitle">Chart title</label>
-              <input id="chartTitle" type="text" value="">
-            </div>
-            <div class="field">
-              <label for="xLabel" data-i18n="xLabel">X label</label>
-              <input id="xLabel" type="text" value="m/z">
-            </div>
-            <div class="field">
-              <label for="yLabel" data-i18n="yLabel">Y label</label>
-              <input id="yLabel" type="text" value="Relative intensity (%)">
-            </div>
             <div class="field">
               <label for="fontFamily" data-i18n="font">Font</label>
               <select id="fontFamily">
@@ -1088,7 +1068,7 @@
               </select>
             </div>
             <div class="field">
-              <label for="fontSize" data-i18n="fontSize">Base font size (pt)</label>
+              <label for="fontSize" data-i18n="fontSize">Base / legend font size (pt)</label>
               <input id="fontSize" type="number" min="1" max="40" step="0.1" value="8">
             </div>
             <div class="field">
@@ -1108,8 +1088,58 @@
               <input id="mzLabelFontSize" type="number" min="1" max="44" step="0.1" value="7.5">
             </div>
             <div class="field">
-              <label for="yOffset" data-i18n="yOffset">Y label distance (px)</label>
-              <input id="yOffset" type="number" min="0" max="160" value="20">
+              <label for="insideLegendFontSize" data-i18n="insideLegendFontSize">Inside name font size (pt)</label>
+              <input id="insideLegendFontSize" type="number" min="1" max="44" step="0.1" value="8">
+            </div>
+            <div class="field">
+              <label for="panelLabelFontSize" data-i18n="panelLabelFontSize">Panel label font size (pt)</label>
+              <input id="panelLabelFontSize" type="number" min="1" max="44" step="0.1" value="10">
+            </div>
+          </div>
+        </details>
+
+        <details class="settings-group">
+          <summary data-i18n="styleTextGroup">Titles and axis labels</summary>
+          <div class="field-grid">
+            <div class="field">
+              <label for="chartTitle" data-i18n="chartTitle">Chart title</label>
+              <input id="chartTitle" type="text" value="">
+            </div>
+            <div class="field">
+              <label for="xLabel" data-i18n="xLabel">X label</label>
+              <input id="xLabel" type="text" value="m/z">
+            </div>
+            <div class="field">
+              <label for="yLabel" data-i18n="yLabel">Y label</label>
+              <input id="yLabel" type="text" value="Relative intensity (%)">
+            </div>
+          </div>
+        </details>
+
+        <details class="settings-group">
+          <summary data-i18n="compositeLayoutGroup">Spacing and layout</summary>
+          <div class="group-body">
+            <div class="field-grid">
+              <div class="field">
+                <label for="spectrumGap" data-i18n="spectrumGap">Spectra spacing (%)</label>
+                <input id="spectrumGap" type="number" min="0" max="30" value="0">
+              </div>
+              <div class="field">
+                <label for="xLabelDistance" data-i18n="xLabelDistance">m/z label distance (px)</label>
+                <input id="xLabelDistance" type="number" min="0" max="80" value="18">
+              </div>
+              <div class="field">
+                <label for="yOffset" data-i18n="yOffset">Y label distance (px)</label>
+                <input id="yOffset" type="number" min="0" max="160" value="20">
+              </div>
+            </div>
+            <label class="toggle">
+              <input type="checkbox" id="showSecondXAxis">
+              <span data-i18n="showSecondXAxis">Show X axis on spectrum 2</span>
+            </label>
+            <div class="field">
+              <label for="groupGapAfter2" data-i18n="groupGapAfter2">Extra gap after spectrum 2 (%)</label>
+              <input id="groupGapAfter2" type="number" min="0" max="30" value="0">
             </div>
           </div>
         </details>
@@ -1121,7 +1151,7 @@
               <label for="legendMode" data-i18n="legendMode">Spectrum label display</label>
               <select id="legendMode">
                 <option value="legend">Legend below plot</option>
-                <option value="inside">Names inside plots</option>
+                <option value="inside" selected>Names inside plots</option>
               </select>
             </div>
             <div class="field">
@@ -1141,14 +1171,6 @@
               <button type="button" class="secondary" id="resetAllNamePositions" data-i18n="resetAllNamePositions">Reset all names to X/Y</button>
             </div>
             <div class="field">
-              <label for="insideLegendFontSize" data-i18n="insideLegendFontSize">Inside name font size (pt)</label>
-              <input id="insideLegendFontSize" type="number" min="1" max="44" step="0.1" value="8">
-            </div>
-            <div class="field">
-              <label for="panelLabelFontSize" data-i18n="panelLabelFontSize">Panel label font size (pt)</label>
-              <input id="panelLabelFontSize" type="number" min="1" max="44" step="0.1" value="10">
-            </div>
-            <div class="field">
               <label for="insideLegendTextColor" data-i18n="insideLegendTextColor">Inside name text color</label>
               <input id="insideLegendTextColor" type="color" value="#1c2430">
             </div>
@@ -1162,14 +1184,14 @@
             </div>
             <div class="field">
               <label for="insideLegendBorderWidth" data-i18n="insideLegendBorderWidth">Inside name border width (px)</label>
-              <input id="insideLegendBorderWidth" type="number" min="0" max="6" step="0.5" value="1">
+              <input id="insideLegendBorderWidth" type="number" min="0" max="6" step="0.5" value="0">
             </div>
             <div class="field">
               <label for="insideLegendShape" data-i18n="insideLegendShape">Inside name box shape</label>
               <select id="insideLegendShape">
                 <option value="square">Square</option>
                 <option value="rounded">Rounded</option>
-                <option value="none">No box</option>
+                <option value="none" selected>No box</option>
               </select>
             </div>
           </div>
@@ -1228,6 +1250,23 @@
               <input type="checkbox" id="showDots">
               <span data-i18n="showDots">Show dot at peak tip</span>
             </label>
+          </div>
+        </details>
+
+        <details class="settings-group">
+          <summary data-i18n="figureStyleGroup">Figure style preset</summary>
+          <div class="group-body">
+            <div class="field-grid">
+              <div class="field">
+                <label for="figureStylePreset" data-i18n="figureStylePreset">Figure style preset</label>
+                <select id="figureStylePreset"></select>
+              </div>
+            </div>
+            <div class="file-line">
+              <button type="button" class="secondary" id="applyFigureStyle" data-i18n="applyFigureStyle">Apply figure style</button>
+              <button type="button" class="secondary" id="saveFigureStyle" data-i18n="saveFigureStyle">Save current style</button>
+              <button type="button" class="secondary" id="deleteFigureStyle" data-i18n="deleteFigureStyle" disabled>Delete preset</button>
+            </div>
           </div>
         </details>
       </div>
@@ -1311,9 +1350,10 @@
           <summary data-i18n="axesPeakLabelsGroup">Peak labels</summary>
           <div class="group-body">
             <label class="toggle">
-              <input type="checkbox" id="labelPeaks" checked>
+              <input type="checkbox" id="labelPeaks">
               <span data-i18n="labelPeaks">Label main peaks</span>
             </label>
+            <p class="project-note">Automatic labels start off. When enabled, up to 100 strongest peaks meeting the threshold are labeled per spectrum. Use Manual m/z labels for any additional peaks.</p>
             <div class="field-grid">
               <div class="field">
                 <label for="threshold" data-i18n="threshold">Label threshold (%)</label>
@@ -1321,7 +1361,7 @@
               </div>
               <div class="field">
                 <label for="decimals" data-i18n="decimals">m/z decimal places</label>
-                <input id="decimals" type="number" min="0" max="6" value="1">
+                <input id="decimals" type="number" min="0" max="6" value="0">
               </div>
               <div class="field">
                 <label for="mzLabelDistance" data-i18n="mzLabelDistance">Peak m/z label distance (px)</label>
@@ -1331,33 +1371,10 @@
           </div>
         </details>
         <details class="settings-group">
-          <summary data-i18n="compositeLayoutGroup">Spacing and layout</summary>
-          <div class="group-body">
-            <div class="field-grid">
-              <div class="field">
-                <label for="spectrumGap" data-i18n="spectrumGap">Spectra spacing (%)</label>
-                <input id="spectrumGap" type="number" min="0" max="30" value="8">
-              </div>
-              <div class="field">
-                <label for="xLabelDistance" data-i18n="xLabelDistance">m/z label distance (px)</label>
-                <input id="xLabelDistance" type="number" min="0" max="80" value="18">
-              </div>
-            </div>
-            <label class="toggle">
-              <input type="checkbox" id="showSecondXAxis">
-              <span data-i18n="showSecondXAxis">Show X axis on spectrum 2</span>
-            </label>
-            <div class="field">
-              <label for="groupGapAfter2" data-i18n="groupGapAfter2">Extra gap after spectrum 2 (%)</label>
-              <input id="groupGapAfter2" type="number" min="0" max="30" value="0">
-            </div>
-          </div>
-        </details>
-        <details class="settings-group">
           <summary data-i18n="manualLabelConnectorGroup">Manual labels</summary>
           <div class="group-body">
             <label class="toggle">
-              <input type="checkbox" id="clickMz">
+              <input type="checkbox" id="clickMz" checked>
               <span data-i18n="clickMz">Show m/z when clicking a peak</span>
             </label>
             <div class="field-grid">
@@ -1651,7 +1668,8 @@
         chartTitle: "Chart title",
         xLabel: "X label",
         yLabel: "Y label",
-        styleTextGroup: "Text",
+        styleTextGroup: "Titles and axis labels",
+        styleFontsGroup: "Fonts and sizes",
         styleLegendGroup: "Legend",
         styleColorsGroup: "Colors and lines",
         styleDisplayGroup: "Display",
@@ -1683,7 +1701,7 @@
         gridLineWidth: "Grid line width (pt)",
         peakLineWidth: "Spectrum peak line width (pt)",
         font: "Font",
-        fontSize: "Base font size (pt)",
+        fontSize: "Base / legend font size (pt)",
         yOffset: "Y label distance (px)",
         showGrid: "Show grid",
         closeBox: "Close plot box",
@@ -1855,8 +1873,15 @@
     }
 
     function syncXControlVisibility() {
-      document.body.classList.toggle("x-unlocked", !$("lockX").checked);
+      const mirror = isMirrorLayout();
+      document.body.classList.toggle("x-unlocked", !$("lockX").checked && !mirror);
+      $("lockX").disabled = mirror;
+      $("mirrorHelp").hidden = !mirror;
     }
+
+    function isMirrorLayout() { return $("spectrumLayout").value === "mirror"; }
+    function isMirroredSpectrum(index) { return isMirrorLayout() && index % 2 === 1; }
+    function labelDirection(yref) { return isMirroredSpectrum(axisIndexFromRef(yref, "y")) ? -1 : 1; }
 
     let spectrumSlots = [];
     let activeSpectrumId = "";
@@ -1871,6 +1896,7 @@
     let annotationStage = false;
     let customAnnotationPlacement = null;
     let renderedAnnotationKeys = [];
+    let automaticLabelKeys = new Set();
     let renderedNameAnnotations = new Map();
     let lastPlot = { data: [], layout: {}, config: {} };
     let clickHandlerBound = false;
@@ -1996,16 +2022,19 @@
           boxLineWidth: "0.75",
           peakLineWidth: "0.5",
           backgroundColor: "#ffffff",
-          decimals: "1",
+          decimals: "0",
           yScale: "110",
           yScale1: "110",
           yScale2: "110",
           yScale3: "110",
           yScale4: "110",
-          legendMode: "legend"
+          legendMode: "inside",
+          insideLegendShape: "none",
+          insideLegendBorderWidth: "0"
         },
         checks: {
-          showGrid: false
+          showGrid: false,
+          labelPeaks: false
         }
       }
     ];
@@ -2219,12 +2248,23 @@
 
     function normalizePeaks(peaks) {
       if (!$("normalize").checked) return peaks.map(p => ({ ...p, y: p.intensity }));
-      const max = peaks.reduce((max, peak) => Math.max(max, peak.intensity), 1);
+      const max = peaks.reduce((max, peak) => Math.max(max, peak.intensity), 0) || 1;
       return peaks.map(p => ({ ...p, y: (p.intensity / max) * 100 }));
     }
 
     function axisDomain(index, total, gap, groupGap = 0) {
       if (total === 1) return [0, 1];
+      if (isMirrorLayout()) {
+        // Adjacent halves share a zero baseline; spacing applies between pairs.
+        const pairCount = Math.ceil(total / 2);
+        const pairGap = pairCount > 1 ? Math.min(gap + groupGap, 0.88 / (pairCount - 1)) : 0;
+        const height = (1 - pairGap * (pairCount - 1)) / pairCount;
+        const pair = Math.floor(index / 2);
+        const top = 1 - pair * (height + pairGap);
+        if (index === total - 1 && total % 2) return [top - height, top];
+        const middle = top - height / 2;
+        return index % 2 ? [top - height, middle] : [middle, top];
+      }
       let gaps = Array.from({ length: total - 1 }, (_, gapIndex) => gap + (gapIndex === 1 ? groupGap : 0));
       const totalGap = gaps.reduce((sum, value) => sum + value, 0);
       const safeTotalGap = Math.min(totalGap, 0.88);
@@ -2260,21 +2300,64 @@
       return Number.isFinite(numeric) ? numeric.toFixed(decimals) : String(value || "");
     }
 
+    const DENSE_SPECTRUM_POINTS = 1500;
+
+    // Plotly creates one SVG node per disconnected scatter line. A compound
+    // path retains every stick, but needs only one node for a dense spectrum.
+    // Its separate, non-drawing scatter trace retains exact hover/click data.
+    function svgPathNumber(value) {
+      const text = String(value);
+      if (!/e/i.test(text)) return text;
+      const [coefficient, exponent] = text.toLowerCase().split("e");
+      const sign = coefficient.startsWith("-") ? "-" : "";
+      const unsigned = coefficient.replace(/^-/, "");
+      const digits = unsigned.replace(".", "");
+      const position = (unsigned.split(".")[0].length) + Number(exponent);
+      if (position <= 0) return sign + "0." + "0".repeat(-position) + digits;
+      if (position >= digits.length) return sign + digits + "0".repeat(position - digits.length);
+      return sign + digits.slice(0, position) + "." + digits.slice(position);
+    }
+
+    function denseSpectrumShape(spectrum, index) {
+      const path = normalizePeaks(spectrum.peaks).filter(peak => peak.y !== 0).map(peak => {
+        const mz = svgPathNumber(peak.mz);
+        return `M${mz},0L${mz},${svgPathNumber(peak.y)}`;
+      }).join("");
+      if (!path) return null;
+      return {
+        type: "path", path, xref: getAxisId("x", index), yref: getAxisId("y", index),
+        layer: "below", fillcolor: "rgba(0,0,0,0)",
+        line: { color: spectrum.color, width: linePtToPlotlyPx($("peakLineWidth")?.value || 0.65) },
+        name: formatPlotText(spectrum.name), showlegend: true,
+        legendgroup: spectrum.id, legendrank: index
+      };
+    }
+
     function makePeakTrace(spectrum, index, total, decimals, threshold) {
       const normalized = normalizePeaks(spectrum.peaks);
+      const dense = normalized.length >= DENSE_SPECTRUM_POINTS;
       const xAxisId = getAxisId("x", index);
       const yAxisId = getAxisId("y", index);
       const x = [];
       const y = [];
       const customdata = [];
       normalized.forEach(peak => {
-        x.push(peak.mz, peak.mz, null);
-        y.push(0, peak.y, null);
-        customdata.push(peak.mz, peak.mz, null);
+        if (dense) {
+          x.push(peak.mz);
+          y.push(peak.y);
+          customdata.push(peak.mz);
+        } else {
+          x.push(peak.mz, peak.mz, null);
+          y.push(0, peak.y, null);
+          customdata.push(peak.mz, peak.mz, null);
+        }
       });
       const trace = {
         type: "scatter",
-        mode: "lines",
+        mode: dense ? "none" : "lines",
+        showlegend: !dense,
+        legendgroup: spectrum.id,
+        legendrank: index,
         x,
         y,
         customdata,
@@ -2297,6 +2380,7 @@
           marker: { color: spectrum.color, size: 5 },
           hovertemplate: "m/z %{customdata:.4f}<br>%{y:.2f}%<extra></extra>",
           showlegend: false,
+          legendgroup: spectrum.id,
           xaxis: xAxisId,
           yaxis: yAxisId
         });
@@ -2307,8 +2391,16 @@
 
     function getYScale(index, sharedMax) {
       if ($("lockY").checked) return sharedMax;
-      const value = Number(getSpectra()[index]?.yScale);
-      return Number.isFinite(value) && value > 0 ? value : sharedMax;
+      const spectra = getSpectra();
+      const scale = i => {
+        const value = Number(spectra[i]?.yScale);
+        return Number.isFinite(value) && value > 0 ? value : sharedMax;
+      };
+      if (isMirrorLayout()) {
+        const first = index - index % 2;
+        return Math.max(scale(first), spectra[first + 1] ? scale(first + 1) : 0);
+      }
+      return scale(index);
     }
 
     function niceTickStep(max) {
@@ -2378,8 +2470,18 @@
       };
     }
 
+    function mzLabelWidth(text) {
+      const canvas = mzLabelWidth.canvas ||= document.createElement("canvas");
+      const context = canvas.getContext("2d");
+      const size = fontPtToPlotlyPx(Number($("mzLabelFontSize").value) || Number($("fontSize").value) || 7.5);
+      context.font = `${size}px ${$("fontFamily").value}`;
+      return context.measureText(text).width;
+    }
+
     function makeAnnotation(label) {
-      const hasConnector = Math.abs(Number(label.ax) || 0) >= 8;
+      const edit = labelEdits[label.key] || {};
+      const besidePeak = isMirrorLayout() && edit.ax === undefined && edit.ay === undefined;
+      const hasConnector = !besidePeak && Math.abs(Number(label.ax) || 0) >= 8;
       const connectorStyle = $("manualLabelConnectorStyle")?.value || "line";
       const connectorColor = $("manualLabelConnectorColor")?.value || $("textColor").value;
       const useArrowConnector = hasConnector && connectorStyle === "arrow";
@@ -2396,8 +2498,11 @@
         arrowsize: useArrowConnector ? 1.45 : 1,
         arrowwidth: hasConnector ? connectorWidth : 0,
         arrowcolor: hasConnector ? connectorColor : "rgba(0,0,0,0)",
-        ax: label.ax,
-        ay: label.ay - mzLabelDistanceAdjustment(),
+        // Always measure manual displacement from the text centre. The automatic
+        // side placement includes half the text width to keep its six-pixel gap.
+        ax: besidePeak ? 6 + mzLabelWidth(label.text) / 2 : label.ax,
+        ay: labelDirection(label.yref) * ((besidePeak ? 0 : label.ay) - mzLabelDistanceAdjustment()),
+        xanchor: isMirrorLayout() ? "center" : "auto",
         font: {
           family: $("fontFamily").value,
           size: fontPtToPlotlyPx(Number($("mzLabelFontSize").value) || Number($("fontSize").value) || 7.5),
@@ -2410,12 +2515,16 @@
     }
 
     function getDefaultLabelCandidates(spectra, threshold, decimals) {
+      automaticLabelKeys = new Set();
       if (!$("labelPeaks").checked) return [];
-      return spectra.flatMap((spectrum, index) => {
+      const labels = spectra.flatMap((spectrum, index) => {
         const xref = getAxisId("x", index);
         const yref = getAxisId("y", index);
         return normalizePeaks(spectrum.peaks)
-          .filter(peak => peak.y >= threshold)
+          .filter(peak => peak.y > 0 && peak.y >= threshold)
+          .sort((a, b) => b.y - a.y || a.mz - b.mz)
+          .slice(0, 100)
+          .sort((a, b) => a.mz - b.mz)
           .map(peak => ({
             key: `${spectrum.id}|${Number(peak.mz).toFixed(6)}`,
             x: peak.mz,
@@ -2427,19 +2536,29 @@
             ay: defaultLabelOffset()
           }));
       });
+      automaticLabelKeys = new Set(labels.map(label => label.key));
+      return labels;
     }
 
     function buildManualAnnotations(spectra, threshold, decimals) {
+      const candidates = [...getDefaultLabelCandidates(spectra, threshold, decimals), ...selectedPeaks];
+      if (!candidates.length) {
+        renderedAnnotationKeys = [];
+        return [];
+      }
+      const neededKeys = new Set(candidates.map(label => label.key));
       const currentPeaks = new Map();
       spectra.forEach((spectrum, index) => {
         const xref = getAxisId("x", index);
         const yref = getAxisId("y", index);
+        const yMax = getYScale(index, Number($("yScale").value) || 100);
         normalizePeaks(spectrum.peaks).forEach(peak => {
-          currentPeaks.set(`${spectrum.id}|${Number(peak.mz).toFixed(6)}`, { ...peak, xref, yref, yMax: getYScale(index, Number($("yScale").value) || 100) });
+          const key = `${spectrum.id}|${Number(peak.mz).toFixed(6)}`;
+          if (neededKeys.has(key)) currentPeaks.set(key, { ...peak, xref, yref, yMax });
         });
       });
       const labelsByKey = new Map();
-      [...getDefaultLabelCandidates(spectra, threshold, decimals), ...selectedPeaks].forEach(label => {
+      candidates.forEach(label => {
         const peak = currentPeaks.get(label.key);
         // Annotations are not clipped like traces. Skip off-scale peak tips,
         // especially raw intensities after disabling normalization.
@@ -2558,13 +2677,14 @@
       const insideLegendFontSize = fontPtToPlotlyPx(Number($("insideLegendFontSize").value) || baseFontPt);
       const yMax = Number($("yScale").value) || 100;
       const gapPercent = Number($("spectrumGap").value);
-      const cleanGapPercent = Number.isFinite(gapPercent) ? Math.min(Math.max(gapPercent, 0), 30) : 8;
+      const cleanGapPercent = Number.isFinite(gapPercent) ? Math.min(Math.max(gapPercent, 0), 30) : 0;
       const spectrumGap = cleanGapPercent / 100 / Math.max(1, total / 4);
       const groupGapPercent = Number($("groupGapAfter2").value);
       const cleanGroupGapPercent = total >= 3 && Number.isFinite(groupGapPercent) ? Math.min(Math.max(groupGapPercent, 0), 30) : 0;
       const groupGap = cleanGroupGapPercent / 100;
-      const compactStack = total > 1 && cleanGapPercent <= 2 && cleanGroupGapPercent <= 2;
-      const showSecondXAxis = $("showSecondXAxis").checked && total >= 2;
+      const mirrorLayout = isMirrorLayout();
+      const compactStack = !mirrorLayout && total > 1 && cleanGapPercent <= 2 && cleanGroupGapPercent <= 2;
+      const showSecondXAxis = !mirrorLayout && $("showSecondXAxis").checked && total >= 2;
       const rawXLabelDistance = Number($("xLabelDistance").value);
       const xLabelDistance = Number.isFinite(rawXLabelDistance) ? Math.min(Math.max(rawXLabelDistance, 0), 80) : 18;
       const rawYLabelDistance = Number($("yOffset").value);
@@ -2587,7 +2707,7 @@
       const bottomAxisMargin = Math.ceil(Math.max(58, tickFontSize + axisTitleFontSize + xTitleStandoff + 18));
       const externalLegendMargin = total > 1 && $("legendMode").value === "legend" ? Math.ceil(fontSize * 1.5 + 18) : 0;
       const topAxisMargin = Math.ceil(Math.max($("chartTitle").value.trim() ? titleFontSize + 24 : 24, 24));
-      const lockX = $("lockX").checked;
+      const lockX = mirrorLayout || $("lockX").checked;
       const minMz = numberValue("minMz");
       const maxMz = numberValue("maxMz");
       const xTickStep = numberValue("xTickStep");
@@ -2632,7 +2752,12 @@
         annotations: [
           ...buildManualAnnotations(spectra, threshold, decimals),
           ...buildCustomAnnotations()
-        ]
+        ],
+        shapes: spectra.flatMap((spectrum, index) => {
+          if (spectrum.peaks.length < DENSE_SPECTRUM_POINTS) return [];
+          const shape = denseSpectrumShape(spectrum, index);
+          return shape ? [shape] : [];
+        })
       };
 
       if (total > 1) {
@@ -2660,10 +2785,10 @@
         const yAxisId = getAxisId("y", i);
         const xAxisId = getAxisId("x", i);
         const isBottomAxis = i === total - 1;
-        const showsXAxisLabels = !lockX || isBottomAxis || (showSecondXAxis && i === 1);
-        const showsXAxisTitle = isBottomAxis || (showSecondXAxis && i === 1);
+        const showsXAxisLabels = mirrorLayout ? (i % 2 === 1 || isBottomAxis) : (!lockX || isBottomAxis || (showSecondXAxis && i === 1));
+        const showsXAxisTitle = mirrorLayout ? showsXAxisLabels : (isBottomAxis || (showSecondXAxis && i === 1));
         const gapBeforeAxis = i === 0 ? null : cleanGapPercent + (i === 2 ? cleanGroupGapPercent : 0);
-        const xAxisMirror = $("closeBox").checked && (i === 0 || gapBeforeAxis > 0);
+        const xAxisMirror = $("closeBox").checked && (mirrorLayout ? i % 2 === 0 : (i === 0 || gapBeforeAxis > 0));
         layout[xAxisName] = {
           ...axisCommon,
           showline: $("closeBox").checked || showsXAxisLabels,
@@ -2677,19 +2802,30 @@
           anchor: yAxisId,
           domain: [0, 1],
           showticklabels: showsXAxisLabels,
+          ticks: mirrorLayout && !showsXAxisLabels ? "" : "outside",
           matches: lockX && i > 0 ? "x" : undefined
         };
         layout[axisName] = {
           ...axisCommon,
           title: total === 1 && i === 0 ? { text: formatAxisTitleText($("yLabel").value), standoff: yTitleStandoff, font: { size: axisTitleFontSize } } : undefined,
-          range: [0, getYScale(i, yMax)],
+          range: isMirroredSpectrum(i) ? [getYScale(i, yMax), 0] : [0, getYScale(i, yMax)],
           ...getYAxisTicks(getYScale(i, yMax), i, compactStack),
           domain: axisDomain(i, total, spectrumGap, groupGap),
           anchor: xAxisId
         };
+        if (mirrorLayout) {
+          layout[axisName].showline = true;
+          if (isMirroredSpectrum(i)) {
+            layout[axisName].ticktext = layout[axisName].ticktext.map((text, j) => layout[axisName].tickvals[j] === 0 ? "" : text);
+          } else if (i + 1 < total) {
+            (layout.shapes ||= []).push({ type: "line", xref: "paper", yref: yAxisId,
+              x0: 0, x1: 1, y0: 0, y1: 0,
+              line: { color: $("textColor").value, width: boxLineWidth } });
+          }
+        }
         if (legendMode === "inside") {
           const domain = axisDomain(i, total, spectrumGap, groupGap);
-          const position = insideNamePosition(spectra[i], domain, insideLegendX, insideLegendY);
+          const position = insideNamePosition(spectra[i], domain, insideLegendX, isMirroredSpectrum(i) ? 1 - insideLegendY : insideLegendY);
           renderedNameAnnotations.set(layout.annotations.length, { spectrumId: spectra[i].id, domain });
           layout.annotations.push({
             text: formatPlotText(spectra[i].name),
@@ -2777,6 +2913,7 @@
     }
 
     async function renderPlotNow(statusMessage, options = {}) {
+      syncXControlVisibility();
       SpectrumComparison.refresh();
       const spectra = getSpectra();
       const status = $("status");
@@ -2869,9 +3006,8 @@
       return values.length ? Math.max(...values) : Number(point.y);
     }
 
-    function isDefaultLabelPeak(y) {
-      const threshold = Number($("threshold").value) || 0;
-      return $("labelPeaks").checked && y >= threshold;
+    function isDefaultLabelPeak(key) {
+      return $("labelPeaks").checked && automaticLabelKeys.has(key);
     }
 
     function toggleLabelVisibility(key) {
@@ -2938,7 +3074,7 @@
       const xref = point.fullData?.xaxis || "x";
       const yref = point.fullData?.yaxis || "y";
       const key = labelKey(xref, yref, mz);
-      if (isDefaultLabelPeak(y) || selectedPeaks.some(label => label.key === key)) {
+      if (isDefaultLabelPeak(key) || selectedPeaks.some(label => label.key === key)) {
         toggleLabelVisibility(key);
       } else {
         selectedPeaks.push({
@@ -3316,7 +3452,10 @@
     }
 
     function handleCustomAnnotationNativeClick(event) {
-      if (!customAnnotationPlacement) return;
+      if (!customAnnotationPlacement) {
+        if (!event.target.closest(".annotation")) { alignmentSelection.clear(); selectedCustomAnnotationId = null; refreshCustomAnnotationList(); }
+        return;
+      }
       const position = customAnnotationPlacement.mode === "paper"
         ? customAnnotationPaperPositionFromNativeClick(event)
         : customAnnotationDataPositionFromNativeClick(event);
@@ -3336,7 +3475,7 @@
 
     function handleAnnotationClick(event) {
       const customId = renderedCustomAnnotations.get(Number(event?.index));
-      if (annotationStage && customId) { selectCustomAnnotation(customId); return; }
+      if (customId) { selectCustomAnnotation(customId); alignmentSelection.clear(); alignmentSelection.add(customId); refreshCustomAnnotationList(); document.activeElement?.blur(); return; }
       if (annotationStage || !$("clickMz").checked) return;
       const index = Number(event?.index);
       const key = Number.isFinite(index) ? renderedAnnotationKeys[index] : "";
@@ -3465,10 +3604,15 @@
         }
         const keyForAnnotation = renderedAnnotationKeys[index];
         if (!keyForAnnotation) return;
+        const rendered = $("plot").layout.annotations[index];
         labelEdits[keyForAnnotation] = {
           ...(labelEdits[keyForAnnotation] || {}),
+          // Preserve both displayed offsets on the first drag, including the
+          // automatic side placement when only one coordinate changes.
+          ax: update[`annotations[${index}].ax`] ?? rendered.ax,
+          ay: Number(update[`annotations[${index}].ay`] ?? rendered.ay) * labelDirection(rendered.yref) + mzLabelDistanceAdjustment(),
           // Store the individual offset independently of the collective distance.
-          [prop]: prop === "ay" ? Number(value) + mzLabelDistanceAdjustment() : value
+          [prop]: prop === "ay" ? Number(value) * labelDirection(rendered.yref) + mzLabelDistanceAdjustment() : value
         };
         annotationMoved = true;
       });
@@ -4283,6 +4427,7 @@
       });
       lines.push(styleSpecLine("Label threshold", fieldValue("threshold"), "%"));
       lines.push(styleSpecLine("Spectra spacing", fieldValue("spectrumGap"), "%"));
+      lines.push(styleSpecLine("Spectrum layout", fieldValue("spectrumLayout")));
       lines.push(styleSpecLine("Show X axis on spectrum 2", checkValue("showSecondXAxis")));
       lines.push(styleSpecLine("Extra gap after spectrum 2", fieldValue("groupGapAfter2"), "%"));
       lines.push(styleSpecLine("Peak m/z label distance", fieldValue("mzLabelDistance"), "px"));
@@ -4432,6 +4577,7 @@
         catalogComparisonSelection: SpectrumComparison.exportSelection?.() || null,
         catalogExchange: catalogExchangeContext ? JSON.parse(JSON.stringify(catalogExchangeContext)) : null,
         spectrumSchemaVersion: 2,
+        mzLabelAnchorVersion: 2,
         spectra: spectrumSlots.map(slot => ({ ...slot })),
         activeSpectrumId,
         selectedPeaks: selectedPeaks.map(label => ({ ...label })),
@@ -4442,6 +4588,7 @@
     }
 
     function applyProject(project, statusMessage) {
+      $("spectrumLayout").value = "stacked";
       catalogExchangeContext = project.catalogExchange ? JSON.parse(JSON.stringify(project.catalogExchange)) : null;
       // Older projects retain their original axis ticks.
       $("yTickStep").value = "";
@@ -4475,6 +4622,16 @@
       selectedPeaks = Array.isArray(project.selectedPeaks) ? project.selectedPeaks.map(label => ({ ...label })) : [];
       labelEdits = project.labelEdits && typeof project.labelEdits === "object" ? { ...project.labelEdits } : {};
       migrateLegacyLabelKeys();
+      if (isMirrorLayout() && project.mzLabelAnchorVersion !== 2) {
+        // Earlier Mirror projects stored offsets from the left edge. Keep their
+        // visual positions while converting those offsets to the text centre.
+        labelEdits = Object.fromEntries(Object.entries(labelEdits).map(([key, edit]) => {
+          if (edit.ax === undefined && edit.ay === undefined) return [key, edit];
+          const mz = Number(key.split("|").pop());
+          if (!Number.isFinite(mz)) return [key, edit];
+          return [key, { ...edit, ax: (Number(edit.ax) || 0) + mzLabelWidth(formatMzLabel(mz)) / 2 }];
+        }));
+      }
       annotationHistory = [];
       selectedCustomAnnotationId = null;
       alignmentSelection.clear();
@@ -4630,6 +4787,7 @@
     function resetDefaults() {
       spectrumSlots.forEach(slot => delete slot.insideNamePosition);
       const defaults = {
+        spectrumLayout: "stacked",
         yTickStep: "",
         yTickMax: "100",
         mzLabelDistance: "3",
@@ -4640,14 +4798,14 @@
         spectrumName2: "Spectrum 2",
         spectrumName3: "Spectrum 3",
         spectrumName4: "Spectrum 4",
-        legendMode: "legend",
+        legendMode: "inside",
         insideLegendX: "2",
         insideLegendY: "92",
         insideLegendTextColor: "#1c2430",
         insideLegendBoxColor: "#ffffff",
         insideLegendBorderColor: "#1c2430",
-        insideLegendBorderWidth: "1",
-        insideLegendShape: "square",
+        insideLegendBorderWidth: "0",
+        insideLegendShape: "none",
         peakColor1: "#1f4e8b",
         peakColor2: "#c94e4e",
         peakColor3: "#2c8f63",
@@ -4675,7 +4833,7 @@
         yScale2: "110",
         yScale3: "110",
         yScale4: "110",
-        decimals: "1",
+        decimals: "0",
         minMz: "",
         maxMz: "",
         xTickStep: "",
@@ -4692,7 +4850,7 @@
         maxMz4: "",
         xTickStep4: "",
         threshold: "10",
-        spectrumGap: "8",
+        spectrumGap: "0",
         groupGapAfter2: "0",
         xLabelDistance: "18",
         exportFormat: "png",
@@ -4726,8 +4884,8 @@
       $("lockX").checked = true;
       $("showSecondXAxis").checked = false;
       syncXControlVisibility();
-      $("labelPeaks").checked = true;
-      $("clickMz").checked = false;
+      $("labelPeaks").checked = false;
+      $("clickMz").checked = true;
       $("manualMzLabelColorMode").checked = false;
       $("previewExport").checked = false;
       selectedPeaks = [];
@@ -4994,7 +5152,37 @@
       if (button.dataset.action === "delete") deleteCustomAnnotation(button.dataset.id);
     });
     document.addEventListener("keydown", event => {
-      if (event.key === "Escape" && customAnnotationPlacement) cancelCustomAnnotationPlacement();
+      if (event.key === "Escape") {
+        cancelCustomAnnotationPlacement();
+        alignmentSelection.clear(); selectedCustomAnnotationId = null;
+        refreshCustomAnnotationList(); return;
+      }
+      const direction = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[event.key];
+      if (!direction || event.ctrlKey || event.metaKey || event.altKey || customAnnotationPlacement) return;
+      if (event.target.closest('input, textarea, select, button, [contenteditable="true"], [role="tab"]')) return;
+      const plot = $("plot"), layout = plot._fullLayout;
+      if (!layout || !alignmentSelection.size) return;
+      const selected = customAnnotations.filter(a => alignmentSelection.has(a.id));
+      if (!selected.length) return;
+      event.preventDefault();
+      if (!event.repeat) rememberAnnotations();
+      const scale = layout.width / plot.getBoundingClientRect().width;
+      const dx = direction[0] * scale * (event.shiftKey ? 10 : 1);
+      const dy = direction[1] * scale * (event.shiftKey ? 10 : 1);
+      for (const annotation of selected) {
+        if (annotation.mode === "paper") {
+          annotation.x += dx / layout._size.w;
+          annotation.y -= dy / layout._size.h;
+        } else {
+          const index = getSpectra().findIndex(s => s.id === annotation.spectrumId);
+          if (index < 0) continue;
+          const x = layout[index ? `xaxis${index + 1}` : "xaxis"];
+          const y = layout[index ? `yaxis${index + 1}` : "yaxis"];
+          annotation.x = x.p2l(x.l2p(annotation.x) + dx);
+          annotation.y = y.p2l(y.l2p(annotation.y) + dy);
+        }
+      }
+      renderPlot(undefined, { preserveRanges: true });
     });
     $("previewExport").addEventListener("change", () => {
       updateCalculatedOutput();
@@ -5002,6 +5190,18 @@
     });
     $("lockX").addEventListener("change", () => {
       syncXControlVisibility();
+      renderPlot();
+    });
+    $("spectrumLayout").addEventListener("change", () => {
+      if (isMirrorLayout()) {
+        // Apply the Mirror starting style only on selection, so subsequent edits
+        // and the appearance restored from saved projects remain editable.
+        $("closeBox").checked = false;
+        $("peakLineWidth").value = "0.45";
+        $("boxLineWidth").value = "0.5";
+        markFigureStyleCustom();
+        markComplianceStale();
+      }
       renderPlot();
     });
     $("controlsToggle").addEventListener("click", () => {
