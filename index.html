@@ -1575,6 +1575,9 @@
         <div class="figure-actions" role="group" aria-label="Figure actions">
           <button type="button" class="primary" id="generate" data-i18n="generate">Generate spectrum</button>
           <button type="button" class="secondary" id="download" data-i18n="download">Download figure</button>
+          <button type="button" class="secondary" id="downloadProject">Download project</button>
+          <button type="button" class="secondary" id="openProject">Open project</button>
+          <input type="file" id="projectFileInput" accept=".json,application/json" hidden>
           <button type="button" id="toggleComparison" aria-expanded="false" aria-controls="comparisonPanel">Compare spectra</button>
         </div>
       </div>
@@ -4587,6 +4590,40 @@
       };
     }
 
+    function downloadProjectFile() {
+      const project = { ...projectFromForm($("projectName").value || "My spectrum figure"),
+        catalogAxisRanges: captureCurrentAxisRanges() };
+      const file = { format: "ms-generator-project", version: 1, project };
+      const url = URL.createObjectURL(new Blob([JSON.stringify(file, null, 2)], { type: "application/json" }));
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = (project.name.replace(/[<>:"/\\|?*\x00-\x1f]/g, "_").trim() || "spectrum") + ".ms-project.json";
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      $("status").textContent = "Project downloaded to your computer.";
+    }
+
+    async function openProjectFile(file) {
+      if (!file) return;
+      try {
+        const saved = JSON.parse(await file.text());
+        if (saved?.format !== "ms-generator-project" || saved.version !== 1) throw new Error("Unsupported project file.");
+        const project = saved.project;
+        if (!project || !Array.isArray(project.spectra) || !project.fields || !project.checks ||
+            project.spectra.some(s => !s || typeof s.data !== "string" || typeof s.id !== "string")) {
+          throw new Error("Invalid project data.");
+        }
+        if (!confirm("Open this project and replace the current figure? Download your current project first if you want to keep unsaved changes.")) return;
+        applyProject(project, "Project opened from your computer. No browser or cloud storage used.");
+        $("previewExport").checked = project.checks.previewExport === true;
+        updateFinalSizePreview(true);
+      } catch (error) {
+        $("status").textContent = "Could not open project: " + error.message;
+      } finally {
+        $("projectFileInput").value = "";
+      }
+    }
+
     function applyProject(project, statusMessage) {
       $("spectrumLayout").value = "stacked";
       catalogExchangeContext = project.catalogExchange ? JSON.parse(JSON.stringify(project.catalogExchange)) : null;
@@ -5082,6 +5119,9 @@
     });
     $("generate").addEventListener("click", () => renderPlot());
     $("download").addEventListener("click", downloadFigure);
+    $("downloadProject").addEventListener("click", downloadProjectFile);
+    $("openProject").addEventListener("click", () => $("projectFileInput").click());
+    $("projectFileInput").addEventListener("change", event => openProjectFile(event.target.files[0]));
     $("copyStyleSpecs").addEventListener("click", copyStyleSpecs);
     $("downloadStyleSpecs").addEventListener("click", downloadStyleSpecs);
     $("applyJournalPreset").addEventListener("click", applyJournalPreset);
