@@ -1,5 +1,13 @@
 const {chromium}=require('playwright');const fs=require('fs'),path=require('path'),http=require('http'),assert=require('assert/strict');
-const server=http.createServer((q,r)=>{const js=q.url==='/comparison.js';r.setHeader('Content-Type',js?'application/javascript':'text/html');r.end(fs.readFileSync(path.join(__dirname,js?'../comparison.js':'../index.html')));});
+const root = path.resolve(__dirname, '..');
+const server = http.createServer((req, res) => {
+  const pathname = new URL(req.url, 'http://localhost').pathname;
+  if (pathname === '/cloud-config.json') { res.setHeader('Content-Type', 'application/json'); res.end('{}'); return; }
+  const file = path.resolve(root, '.' + (pathname === '/' ? '/index.html' : pathname));
+  if (!file.startsWith(root + path.sep) || !fs.existsSync(file) || !fs.statSync(file).isFile()) { res.writeHead(404); res.end(); return; }
+  res.setHeader('Content-Type', file.endsWith('.js') ? 'application/javascript' : 'text/html; charset=utf-8');
+  res.end(fs.readFileSync(file));
+});
 (async()=>{await new Promise(r=>server.listen(0,'127.0.0.1',r));const b=await chromium.launch({channel:'msedge',headless:true});try{const p=await b.newPage({viewport:{width:1440,height:1000}});const errors=[];p.on('pageerror',e=>errors.push(e.message));await p.goto('http://127.0.0.1:'+server.address().port);await p.waitForFunction(()=>document.getElementById('plot')._fullLayout);await p.locator('#toggleAnnotations').click();
 await p.evaluate(()=>{customAnnotations=[{id:'a',mode:'paper',x:.3,y:.7,originalText:'286.1',fontSizePt:15},{id:'b',mode:'paper',x:.7,y:.3,originalText:'286.1',fontSizePt:10},{id:'c',mode:'data',spectrumId:spectrumSlots[0].id,x:300,y:40,originalText:'Arrow',showarrow:true,ax:20,ay:-30},{id:'d',mode:'data',spectrumId:spectrumSlots[0].id,x:320,y:25,originalText:'Data'}].map(normalizeCustomAnnotation);refreshCustomAnnotationList();renderPlot();});await p.waitForTimeout(400);
 await p.evaluate(()=>{alignmentSelection.add('a'); document.activeElement.blur();});
